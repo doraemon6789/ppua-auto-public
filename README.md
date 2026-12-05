@@ -53,29 +53,30 @@
 | `COLLECT_TG_FOR_DOMAIN` | ✅ | 首次先用 `true` 学一次，跑完改回 `false`，这个参数很重要，只有改为true运行一次之后，并且`SHOW_DOMAIN_LIST=true` 才会把这个域名对应的Phone给查询并且列出来，否则用 `- `替代 |
 | `SHOW_DOMAIN_LIST` | ✅ | 为 `true` 代表要启用域名列表消息/截图发送到tg消息，你可以自行去看一下true/false的区别 |
 
-### 🆕 2026-12-05 新增：NIC.UA 登录邮箱验证码（OTP）环境变量
+### 🆕 2026-12-05 新增：NIC.UA 登录邮箱验证码（OTP）
 
-NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-code`）。本次新增一整套 OTP 变量，**默认关闭**，站点不要码时行为与之前完全一致。
-**`NICUA_BATCH` 的结构没有任何改动**（不需要加字段、不需要回填），OTP 映射是独立的另一个 Secret。
+NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-code`）。程序会自动去邮件中心取码并填回，**但只在映射里写了 `on` 的账号上生效**；没写就等于关闭，行为与之前完全一致。
+**`NICUA_BATCH` 的结构没有任何改动**（不需要加字段、不需要回填）。
 
-| 变量 | 必填 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| 🆕 `NICUA_OTP_ENABLED` | - | `false` | **不占 Secret**：yml 里固定写 `false`；要启用哪些账号，就在映射对应行行首写 `on` |
-| 🆕 `NICUA_OTP_ACCOUNTS` | 有账号启用时必填 | 空 | 账号映射，**一行一个账号**：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]`；行首 `on/off` 优先于全局 |
-| 🆕 `NICUA_OTP_MAIL_URL` | - | 空 | 邮件中心站点根（兜底）；映射里每行可单独写 `url`；写 `mail.example.com` 会自动补 `https://` |
-| 🆕 `NICUA_OTP_HUB_EMAIL` | - | 空 | 未命中映射时的兜底 Hub 登录邮箱（一般不用） |
-| 🆕 `NICUA_OTP_HUB_PASSWORD` | - | 空 | 同上密码 |
-| 🆕 `NICUA_OTP_SUBJECT` | - | `Login OTP code` | 标题关键字（大小写不敏感） |
-| 🆕 `NICUA_OTP_TIMEOUT` | - | `300` | 单账号等码总预算（秒） |
-| 🆕 `NICUA_OTP_POLL` | - | `5` | 轮询间隔（秒） |
-| 🆕 `NICUA_OTP_MAX_AGE` | - | `600` | 只接受近 N 秒内到达的邮件（防旧码） |
-| 🆕 `NICUA_OTP_SCAN_LIMIT` | - | `20` | 每次扫描邮件条数 |
-| 🆕 `NICUA_OTP_STRICT_ISOLATION` | - | `false` | `true` 时未配专属 Hub 的账号直接拒绝取码（防串号） |
-| 🆕 `NICUA_OTP_MARK_READ` | - | `false` | 取到码后是否把该邮件标已读（默认不动邮箱） |
-| 🆕 `NICUA_OTP_REPORT_SUCCESS` | - | `false` | `true` 时成功报告里加一行 `🔑 OTP: 已自动取码` |
-| 🆕 `NICUA_OTP_HTTP_PROXY` | - | 空 | 邮箱中心请求专用代理（与浏览器代理 `PROXY_CONTENT` 互不影响） |
+**只需要配一个 Secret：**
 
-> 以上之外的细节（邮件时间时区 `UTC`、发件人按 `nic.ua` 域匹配、收件人字段缺失时按「标题+发件人+时间窗」采信、收件人显示为本账号中心地址时按同一账号处理）都是**代码内默认**，不需要在 yml/Secret 里配。
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| 🆕 `NICUA_OTP_ACCOUNTS` | 想启用 OTP 时必填 | 账号映射，**一行一个账号**：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]`；行首 `on/off` 决定该账号是否启用 |
+
+其余参数都在代码里写死为默认值，**不需要配置、yml 里也不暴露**：
+
+| 内部默认 | 值 |
+| --- | --- |
+| 全局开关 | `false`（按账号开靠映射行首 `on`） |
+| 发件人匹配 | From 含 `nic.ua` 域（`no-reply@nic.ua` 换成本地部分也不影响） |
+| 标题关键字 | `Login OTP code` |
+| 等码预算 / 轮询 | 300s / 5s |
+| 只收近 N 秒邮件 | 600s |
+| 单次扫描条数 | 20 |
+| 邮件时间时区 | `UTC`（落在未来 >1h 时自动 -8h 校正） |
+| 收件人字段缺失 / 被改写成本账号中心地址 | 自动按「标题+发件人+时间窗」/「同一账号收件箱」处理 |
+| 标已读 / 成功报告行 | 都不做 |
 
 **最快启用方式（灰度一个账号）**：`NICUA_OTP_ACCOUNTS` 只写一行并以 `on` 开头（全局开关在 yml 里固定 `false`，不用动）：
 

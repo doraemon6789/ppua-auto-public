@@ -42,24 +42,11 @@ jobs:
       # ---- 账号（多账号，见 README：email,password[,tg_token,tg_chat][#白名单|白名单2|白名单3|更多名单][!黑名单｜黑名单2｜黑名单3|更多名单]);email1,password2[,tg_token2,tg_chat2][#白名单|白名单2|白名单3|更多名单][!黑名单｜黑名单2｜黑名单3|更多名单]）----
       NICUA_BATCH: ${{ secrets.NICUA_BATCH }}
       # ---- 登录邮箱验证码 OTP（详见 NICUA-OTP-REQUIREMENTS.md）----
-      # 全局默认关闭；要启用就设 true，或只在 NICUA_OTP_ACCOUNTS 对应行首写 on（灰度单账号）
-      # 全局开关固定写在 yml（默认 false）；要启用哪些账号，就在 NICUA_OTP_ACCOUNTS 对应行首写 on
-      NICUA_OTP_ENABLED: 'false'
-      # 一行一个账号：otp,nic_email,hub_email,hub_password[,url][,accountId]
+      # 只注入「账号映射」这一个 Secret；其余参数全部在 ppua_renew.py 里写死为默认值：
+      #   全局开关=false（按账号开靠映射行首 on）、发件人域=nic.ua、标题=Login OTP code、
+      #   超时=300s、轮询=5s、MAX_AGE=600s、扫描 20 条、时区=UTC、不标已读、不额外报成功行
+      # 一行一个账号：otp,nic_email,hub_email,hub_password[,url][,收件人别名]
       NICUA_OTP_ACCOUNTS: ${{ secrets.NICUA_OTP_ACCOUNTS }}
-      # 邮件中心站点根；每条映射已各自写 url 时这里可留空（写 mail.xx66.nyc.mn 也会自动补 https://）
-      NICUA_OTP_MAIL_URL: ${{ secrets.NICUA_OTP_MAIL_URL }}
-      NICUA_OTP_HUB_EMAIL: ${{ secrets.NICUA_OTP_HUB_EMAIL }}
-      NICUA_OTP_HUB_PASSWORD: ${{ secrets.NICUA_OTP_HUB_PASSWORD }}
-      NICUA_OTP_SUBJECT: ${{ secrets.NICUA_OTP_SUBJECT || 'Login OTP code' }}
-      NICUA_OTP_TIMEOUT: ${{ secrets.NICUA_OTP_TIMEOUT || '300' }}
-      NICUA_OTP_POLL: ${{ secrets.NICUA_OTP_POLL || '5' }}
-      NICUA_OTP_MAX_AGE: ${{ secrets.NICUA_OTP_MAX_AGE || '600' }}
-      NICUA_OTP_SCAN_LIMIT: ${{ secrets.NICUA_OTP_SCAN_LIMIT || '20' }}
-      NICUA_OTP_STRICT_ISOLATION: ${{ secrets.NICUA_OTP_STRICT_ISOLATION || 'false' }}
-      NICUA_OTP_MARK_READ: ${{ secrets.NICUA_OTP_MARK_READ || 'false' }}
-      NICUA_OTP_REPORT_SUCCESS: ${{ secrets.NICUA_OTP_REPORT_SUCCESS || 'false' }}
-      NICUA_OTP_HTTP_PROXY: ${{ secrets.NICUA_OTP_HTTP_PROXY }}
       # ---- TG 用户会话注册表（setup_tg_session.py 输出）----
       TG_LOGIN_BATCH: ${{ secrets.TG_LOGIN_BATCH }}
       # ---- 代理出口（可选；URL=Secret，端口=Secret）----
@@ -101,10 +88,9 @@ jobs:
           [ -n "$GIST_ID" ]            || { echo "❌ GIST_ID 未配置（你私有 gist 的 id）"; exit 1; }
           [ -n "$GIST_PAT" ]           || { echo "❌ GIST_PAT 未配置（classic PAT，gist scope）"; exit 1; }
           [ -n "$NICUA_BATCH" ]        || { echo "❌ NICUA_BATCH 未配置"; exit 1; }
-          # OTP：仅在全局开关=true 时要求映射存在；灰度（全局 false + 行首 on）也允许
-          if [ "${NICUA_OTP_ENABLED:-false}" = "true" ] && [ -z "${NICUA_OTP_ACCOUNTS:-}" ]; then
-            echo "❌ NICUA_OTP_ENABLED=true 但 NICUA_OTP_ACCOUNTS 未配置"
-            exit 1
+          # OTP：没配映射不算错（站点不要码时完全用不到）；配了才启用对应账号
+          if [ -z "${NICUA_OTP_ACCOUNTS:-}" ]; then
+            echo "ℹ️ NICUA_OTP_ACCOUNTS 未配置：OTP 不生效（若站点要求验证码会明确报错）"
           fi
           if [ -z "$STATE_ENCRYPT_KEY" ]; then
             echo "⚠️ STATE_ENCRYPT_KEY 未配置：TG 会话不会落盘、domain_phones 可能明文存入 gist"
