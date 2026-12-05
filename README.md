@@ -34,7 +34,7 @@
 | `GIST_PAT` | ✅ | **classic PAT（gist scope）**，代码用它读写你的私有 gist |
 | `STATE_ENCRYPT_KEY` | ✅ | 状态加密 **Fernet key**；生成方法见下方；一共44个字符 |
 | `PROXY_CONTENT` | ✅ | 代理 URL（推荐填写）；留空=直连 |
-| 🆕 `NICUA_OTP_ENABLED` | - | 登录邮箱验证码**全局开关**，默认 `false`（关闭）；详见下方「🆕 本次改动新增」 |
+| 🆕 `NICUA_OTP_ENABLED` | - | 登录邮箱验证码全局开关；**yml 固定 `false`、不用配 Secret**，按账号开靠映射行首 `on` |
 | 🆕 `NICUA_OTP_ACCOUNTS` | - | 账号级 OTP 映射（行首 `on/off`）；格式见下方「🆕 本次改动新增」 |
 | `DASHBOARD_URL` | ✅ | 域名监控地址（开源：[CF-Domain-AutoCheck](https://github.com/decadefaiz/CF-Domain-AutoCheck)）安了这一个项目才需要填，同时 `DASHBOARD_SYNC_ENABLED=true` |
 | `DASHBOARD_PASSWORD` | ✅ | 域名监控密码 |
@@ -60,7 +60,7 @@ NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-c
 
 | 变量 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| 🆕 `NICUA_OTP_ENABLED` | - | `false` | 全局开关；关闭时单账号也可用映射行首 `on` 单独打开（灰度） |
+| 🆕 `NICUA_OTP_ENABLED` | - | `false` | **不占 Secret**：yml 里固定写 `false`；要启用哪些账号，就在映射对应行行首写 `on` |
 | 🆕 `NICUA_OTP_ACCOUNTS` | 有账号启用时必填 | 空 | 账号映射，**一行一个账号**：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]`；行首 `on/off` 优先于全局 |
 | 🆕 `NICUA_OTP_MAIL_URL` | - | 空 | 邮件中心站点根（兜底）；映射里每行可单独写 `url`；写 `mail.example.com` 会自动补 `https://` |
 | 🆕 `NICUA_OTP_HUB_EMAIL` | - | 空 | 未命中映射时的兜底 Hub 登录邮箱（一般不用） |
@@ -77,7 +77,7 @@ NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-c
 
 > 以上之外的细节（邮件时间时区 `UTC`、发件人按 `nic.ua` 域匹配、收件人字段缺失时按「标题+发件人+时间窗」采信、收件人显示为本账号中心地址时按同一账号处理）都是**代码内默认**，不需要在 yml/Secret 里配。
 
-**最快启用方式（灰度一个账号）**：`NICUA_OTP_ENABLED` 保持空/`false`，只给 `NICUA_OTP_ACCOUNTS` 写一行并以 `on` 开头：
+**最快启用方式（灰度一个账号）**：`NICUA_OTP_ACCOUNTS` 只写一行并以 `on` 开头（全局开关在 yml 里固定 `false`，不用动）：
 
 ```
 on,你的NIC登录邮箱@gmail.com,nic-xxx@mail.example.com,Hub密码,https://mail.example.com

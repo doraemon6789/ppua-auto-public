@@ -43,7 +43,8 @@ jobs:
       NICUA_BATCH: ${{ secrets.NICUA_BATCH }}
       # ---- 登录邮箱验证码 OTP（详见 NICUA-OTP-REQUIREMENTS.md）----
       # 全局默认关闭；要启用就设 true，或只在 NICUA_OTP_ACCOUNTS 对应行首写 on（灰度单账号）
-      NICUA_OTP_ENABLED: ${{ secrets.NICUA_OTP_ENABLED || 'false' }}
+      # 全局开关固定写在 yml（默认 false）；要启用哪些账号，就在 NICUA_OTP_ACCOUNTS 对应行首写 on
+      NICUA_OTP_ENABLED: 'false'
       # 一行一个账号：otp,nic_email,hub_email,hub_password[,url][,accountId]
       NICUA_OTP_ACCOUNTS: ${{ secrets.NICUA_OTP_ACCOUNTS }}
       # 邮件中心站点根；每条映射已各自写 url 时这里可留空（写 mail.xx66.nyc.mn 也会自动补 https://）
