@@ -34,8 +34,8 @@
 | `GIST_PAT` | ✅ | **classic PAT（gist scope）**，代码用它读写你的私有 gist |
 | `STATE_ENCRYPT_KEY` | ✅ | 状态加密 **Fernet key**；生成方法见下方；一共44个字符 |
 | `PROXY_CONTENT` | ✅ | 代理 URL（推荐填写）；留空=直连 |
-| `NICUA_OTP_ENABLED` | - | 登录邮箱验证码**全局开关**，默认 `false`（关闭） |
-| `NICUA_OTP_ACCOUNTS` | - | 账号级 OTP 映射，一行一个：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]` |
+| 🆕 `NICUA_OTP_ENABLED` | - | 登录邮箱验证码**全局开关**，默认 `false`（关闭）；详见下方「🆕 本次改动新增」 |
+| 🆕 `NICUA_OTP_ACCOUNTS` | - | 账号级 OTP 映射（行首 `on/off`）；格式见下方「🆕 本次改动新增」 |
 | `DASHBOARD_URL` | ✅ | 域名监控地址（开源：[CF-Domain-AutoCheck](https://github.com/decadefaiz/CF-Domain-AutoCheck)）安了这一个项目才需要填，同时 `DASHBOARD_SYNC_ENABLED=true` |
 | `DASHBOARD_PASSWORD` | ✅ | 域名监控密码 |
 | `RENEWHELPER_URL` | ✅ | RenewHelper 地址（开源：[renewhelper](https://github.com/ieax/renewhelper)） 安了这个项目才需要填，同时  `RENEWHELPER_SYNC_ENABLED=true` |
@@ -52,6 +52,45 @@
 | `APP_TIMEZONE` | - | 报告时区，默认 `Asia/Shanghai` |
 | `COLLECT_TG_FOR_DOMAIN` | ✅ | 首次先用 `true` 学一次，跑完改回 `false`，这个参数很重要，只有改为true运行一次之后，并且`SHOW_DOMAIN_LIST=true` 才会把这个域名对应的Phone给查询并且列出来，否则用 `- `替代 |
 | `SHOW_DOMAIN_LIST` | ✅ | 为 `true` 代表要启用域名列表消息/截图发送到tg消息，你可以自行去看一下true/false的区别 |
+
+### 🆕 2026-12-05 新增：NIC.UA 登录邮箱验证码（OTP）环境变量
+
+NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-code`）。本次新增一整套 OTP 变量，**默认关闭**，站点不要码时行为与之前完全一致。
+**`NICUA_BATCH` 的结构没有任何改动**（不需要加字段、不需要回填），OTP 映射是独立的另一个 Secret。
+
+| 变量 | 必填 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| 🆕 `NICUA_OTP_ENABLED` | - | `false` | 全局开关；关闭时单账号也可用映射行首 `on` 单独打开（灰度） |
+| 🆕 `NICUA_OTP_ACCOUNTS` | 有账号启用时必填 | 空 | 账号映射，**一行一个账号**：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]`；行首 `on/off` 优先于全局 |
+| 🆕 `NICUA_OTP_MAIL_URL` | - | 空 | 邮件中心站点根（兜底）；映射里每行可单独写 `url`；写 `mail.example.com` 会自动补 `https://` |
+| 🆕 `NICUA_OTP_HUB_EMAIL` | - | 空 | 未命中映射时的兜底 Hub 登录邮箱（一般不用） |
+| 🆕 `NICUA_OTP_HUB_PASSWORD` | - | 空 | 同上密码 |
+| 🆕 `NICUA_OTP_SOURCE` | - | `cloudmail` | 取码通道：`cloudmail`（默认，走 HTTP API）/ `imap`（预留） |
+| 🆕 `NICUA_OTP_SUBJECT` | - | `Login OTP code` | 标题关键字（大小写不敏感） |
+| 🆕 `NICUA_OTP_FROM` | - | `no-reply@nic.ua` | 发件人必须包含的地址串 |
+| 🆕 `NICUA_OTP_FROM_GUARD` | - | `true` | 是否校验发件人（关掉更宽松） |
+| 🆕 `NICUA_OTP_TIMEOUT` | - | `300` | 单账号等码总预算（秒） |
+| 🆕 `NICUA_OTP_POLL` | - | `5` | 轮询间隔（秒） |
+| 🆕 `NICUA_OTP_MAX_AGE` | - | `600` | 只接受近 N 秒内到达的邮件（防旧码） |
+| 🆕 `NICUA_OTP_SCAN_LIMIT` | - | `20` | 每次扫描邮件条数 |
+| 🆕 `NICUA_OTP_STRICT_ISOLATION` | - | `false` | `true` 时未配专属 Hub 的账号直接拒绝取码（防串号） |
+| 🆕 `NICUA_OTP_ALLOW_MISSING_TO` | - | `false` | 收件人字段缺失时是否放行（默认严格不放行） |
+| 🆕 `NICUA_OTP_TO_FALLBACK_HUB` | - | `false` | 收件人被转发改写成 Hub 地址时是否放行 |
+| 🆕 `NICUA_OTP_MARK_READ` | - | `false` | 取到码后是否把该邮件标已读（默认不动邮箱） |
+| 🆕 `NICUA_OTP_REPORT_SUCCESS` | - | `false` | `true` 时成功报告里加一行 `🔑 OTP: 已自动取码` |
+| 🆕 `NICUA_OTP_HTTP_PROXY` | - | 空 | Hub 请求专用代理（与浏览器代理 `PROXY_CONTENT` 互不影响） |
+
+**最快启用方式（灰度一个账号）**：`NICUA_OTP_ENABLED` 保持空/`false`，只给 `NICUA_OTP_ACCOUNTS` 写一行并以 `on` 开头：
+
+```
+on,你的NIC登录邮箱@gmail.com,nic-xxx@mail.example.com,Hub密码,https://mail.example.com
+```
+
+> 取码前提：在 NIC.UA 登录邮箱里建转发规则——`From no-reply@nic.ua` + `To=本邮箱` + `Subject 含 Login OTP code` → 转发到对应 Hub 地址（Gmail 需先验证目标地址，在「过滤器」里转发，不要开全量转发）。
+> 自检：`python ppua_renew.py --otp-selftest [--only=邮箱]`，不启浏览器、不碰 NIC.UA。
+> 三个账号全部打开：把三行行首都改成 `on`，或把 `NICUA_OTP_ENABLED` 设为 `true`。
+
+> 详细设计（原因码、匹配规则、换域名迁移）见开发者私有仓的 `NICUA-OTP-REQUIREMENTS.md`。
 
 > 通知分流：报告按**归属手机号**发 → `TG_LOGIN_BATCH` 该手机号行的 `notify_bot_token/notify_chat_id`（缺省回退 `NICUA_BATCH` 账号级）。
 
@@ -258,22 +297,11 @@ d@gmail.com,Pass4,token4,chat4#example1.pp.ua|example2.pp.ua|keep.pp.ua!example2
 
 ---
 
-## 登录邮箱验证码（OTP）接入（默认关闭）
+---
 
-NIC.UA 登录在「邮箱+密码」后可能要求邮箱验证码（`https://nic.ua/en/login-code`）。代码支持自动取码，**默认关闭**；站点不要码时行为与以前一致。
+## 登录邮箱验证码（OTP）补充说明
 
-- 取码通道：自建邮件中心（Cloud Mail）的**普通用户 HTTP API**（无 IMAP）
-- 前提：在 NIC.UA 登录邮箱里建转发规则——`From no-reply@nic.ua` + `To=本 Gmail` + `Subject 含 Login OTP code` → 转发到映射里的 Hub 邮箱（Gmail 需先验证目标地址，且在「过滤器」里转发，不用全量转发）
-- 映射写法（一行一个账号，行首开关，逗号字段，密码不含逗号）：
-
-```
-on,<nic登录邮箱>,<hub邮箱>,<hub密码>,<hub站点root>
-```
-
-- 开关：全局 `NICUA_OTP_ENABLED=false` 时，行首写 `on` 仍可**只对单个账号**启用（灰度）；`off` 则该账号不取码，站点要码时会明确报 `OTP_REQUIRED_BUT_DISABLED`
-- 匹配：**发件人 + 收件人 + 标题三要素必须同时命中**（`sendEmail` 含 `no-reply@nic.ua`、`recipient` 含本 NIC 登录邮箱、`subject` 含 `Login OTP code`），缺一不取
-- 超时：单账号等码预算默认 **300s**（`NICUA_OTP_TIMEOUT`）
-- 自检：`python ppua_renew.py --otp-selftest`（可加 `--only=<nic邮箱>`），不启浏览器、不碰 NIC.UA
-- `url` 写 `mail.example.com` 也行（自动补 `https://`），带尾斜杠/误写 `/api` 都会被归一化
-
-> 详细设计（原因码、匹配级别、迁移流程）见开发者私有仓的 `NICUA-OTP-REQUIREMENTS.md`。
+- 变量清单见上方「🆕 2026-12-05 新增」。
+- 匹配口径：**发件人（含 `no-reply@nic.ua`）+ 收件人（= 本 NIC 登录邮箱）+ 标题（含 `Login OTP code`）三要素同时命中**，缺一不取；收件人字段缺失默认不放行（`NICUA_OTP_ALLOW_MISSING_TO`）。
+- 映射第 6 段（可选）是「收件人别名」，`|` 分隔；配置里没有内部编号，写数字会报格式错误。
+- 自检：`python ppua_renew.py --otp-selftest [--only=<邮箱>]`，不启浏览器、不碰 NIC.UA。
