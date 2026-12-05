@@ -34,6 +34,8 @@
 | `GIST_PAT` | ✅ | **classic PAT（gist scope）**，代码用它读写你的私有 gist |
 | `STATE_ENCRYPT_KEY` | ✅ | 状态加密 **Fernet key**；生成方法见下方；一共44个字符 |
 | `PROXY_CONTENT` | ✅ | 代理 URL（推荐填写）；留空=直连 |
+| `NICUA_OTP_ENABLED` | - | 登录邮箱验证码**全局开关**，默认 `false`（关闭） |
+| `NICUA_OTP_ACCOUNTS` | - | 账号级 OTP 映射，一行一个：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]` |
 | `DASHBOARD_URL` | ✅ | 域名监控地址（开源：[CF-Domain-AutoCheck](https://github.com/decadefaiz/CF-Domain-AutoCheck)）安了这一个项目才需要填，同时 `DASHBOARD_SYNC_ENABLED=true` |
 | `DASHBOARD_PASSWORD` | ✅ | 域名监控密码 |
 | `RENEWHELPER_URL` | ✅ | RenewHelper 地址（开源：[renewhelper](https://github.com/ieax/renewhelper)） 安了这个项目才需要填，同时  `RENEWHELPER_SYNC_ENABLED=true` |
@@ -252,3 +254,26 @@ d@gmail.com,Pass4,token4,chat4#example1.pp.ua|example2.pp.ua|keep.pp.ua!example2
 ---
 
 
+
+
+---
+
+## 登录邮箱验证码（OTP）接入（默认关闭）
+
+NIC.UA 登录在「邮箱+密码」后可能要求邮箱验证码（`https://nic.ua/en/login-code`）。代码支持自动取码，**默认关闭**；站点不要码时行为与以前一致。
+
+- 取码通道：自建邮件中心（Cloud Mail）的**普通用户 HTTP API**（无 IMAP）
+- 前提：在 NIC.UA 登录邮箱里建转发规则——`From no-reply@nic.ua` + `To=本 Gmail` + `Subject 含 Login OTP code` → 转发到映射里的 Hub 邮箱（Gmail 需先验证目标地址，且在「过滤器」里转发，不用全量转发）
+- 映射写法（一行一个账号，行首开关，逗号字段，密码不含逗号）：
+
+```
+on,<nic登录邮箱>,<hub邮箱>,<hub密码>,<hub站点root>
+```
+
+- 开关：全局 `NICUA_OTP_ENABLED=false` 时，行首写 `on` 仍可**只对单个账号**启用（灰度）；`off` 则该账号不取码，站点要码时会明确报 `OTP_REQUIRED_BUT_DISABLED`
+- 匹配：**发件人 + 收件人 + 标题三要素必须同时命中**（`sendEmail` 含 `no-reply@nic.ua`、`recipient` 含本 NIC 登录邮箱、`subject` 含 `Login OTP code`），缺一不取
+- 超时：单账号等码预算默认 **300s**（`NICUA_OTP_TIMEOUT`）
+- 自检：`python ppua_renew.py --otp-selftest`（可加 `--only=<nic邮箱>`），不启浏览器、不碰 NIC.UA
+- `url` 写 `mail.example.com` 也行（自动补 `https://`），带尾斜杠/误写 `/api` 都会被归一化
+
+> 详细设计（原因码、匹配级别、迁移流程）见开发者私有仓的 `NICUA-OTP-REQUIREMENTS.md`。
