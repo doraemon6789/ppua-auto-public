@@ -78,7 +78,8 @@ NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-c
 | 🆕 `NICUA_OTP_TO_FALLBACK_HUB` | - | `false` | 收件人被转发改写成 Hub 地址时是否放行 |
 | 🆕 `NICUA_OTP_MARK_READ` | - | `false` | 取到码后是否把该邮件标已读（默认不动邮箱） |
 | 🆕 `NICUA_OTP_REPORT_SUCCESS` | - | `false` | `true` 时成功报告里加一行 `🔑 OTP: 已自动取码` |
-| 🆕 `NICUA_OTP_HTTP_PROXY` | - | 空 | Hub 请求专用代理（与浏览器代理 `PROXY_CONTENT` 互不影响） |
+| 🆕 `NICUA_OTP_MAIL_TZ` | - | `UTC` | 邮件中心 `createTime` 时区（默认 `UTC`，实测 API 返回 UTC）；若部署返回本地时间设 `Asia/Shanghai` 或 `+08:00`，程序还会对未来时间自动 -8h 校正 |
+| 🆕 `NICUA_OTP_HTTP_PROXY` | - | 空 | 邮箱中心请求专用代理（与浏览器代理 `PROXY_CONTENT` 互不影响） |
 
 **最快启用方式（灰度一个账号）**：`NICUA_OTP_ENABLED` 保持空/`false`，只给 `NICUA_OTP_ACCOUNTS` 写一行并以 `on` 开头：
 
