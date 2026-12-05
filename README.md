@@ -65,21 +65,17 @@ NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-c
 | 🆕 `NICUA_OTP_MAIL_URL` | - | 空 | 邮件中心站点根（兜底）；映射里每行可单独写 `url`；写 `mail.example.com` 会自动补 `https://` |
 | 🆕 `NICUA_OTP_HUB_EMAIL` | - | 空 | 未命中映射时的兜底 Hub 登录邮箱（一般不用） |
 | 🆕 `NICUA_OTP_HUB_PASSWORD` | - | 空 | 同上密码 |
-| 🆕 `NICUA_OTP_SOURCE` | - | `cloudmail` | 取码通道：`cloudmail`（默认，走 HTTP API）/ `imap`（预留） |
 | 🆕 `NICUA_OTP_SUBJECT` | - | `Login OTP code` | 标题关键字（大小写不敏感） |
-| 🆕 `NICUA_OTP_FROM` | - | `no-reply@nic.ua` | 发件人必须包含的地址串 |
-| 🆕 `NICUA_OTP_FROM_GUARD` | - | `true` | 是否校验发件人（关掉更宽松） |
 | 🆕 `NICUA_OTP_TIMEOUT` | - | `300` | 单账号等码总预算（秒） |
 | 🆕 `NICUA_OTP_POLL` | - | `5` | 轮询间隔（秒） |
 | 🆕 `NICUA_OTP_MAX_AGE` | - | `600` | 只接受近 N 秒内到达的邮件（防旧码） |
 | 🆕 `NICUA_OTP_SCAN_LIMIT` | - | `20` | 每次扫描邮件条数 |
 | 🆕 `NICUA_OTP_STRICT_ISOLATION` | - | `false` | `true` 时未配专属 Hub 的账号直接拒绝取码（防串号） |
-| 🆕 `NICUA_OTP_ALLOW_MISSING_TO` | - | `false` | 收件人字段缺失时是否放行（默认严格不放行） |
-| 🆕 `NICUA_OTP_TO_FALLBACK_HUB` | - | `false` | 收件人被转发改写成 Hub 地址时是否放行 |
 | 🆕 `NICUA_OTP_MARK_READ` | - | `false` | 取到码后是否把该邮件标已读（默认不动邮箱） |
 | 🆕 `NICUA_OTP_REPORT_SUCCESS` | - | `false` | `true` 时成功报告里加一行 `🔑 OTP: 已自动取码` |
-| 🆕 `NICUA_OTP_MAIL_TZ` | - | `UTC` | 邮件中心 `createTime` 时区（默认 `UTC`，实测 API 返回 UTC）；若部署返回本地时间设 `Asia/Shanghai` 或 `+08:00`，程序还会对未来时间自动 -8h 校正 |
 | 🆕 `NICUA_OTP_HTTP_PROXY` | - | 空 | 邮箱中心请求专用代理（与浏览器代理 `PROXY_CONTENT` 互不影响） |
+
+> 以上之外的细节（邮件时间时区 `UTC`、发件人按 `nic.ua` 域匹配、收件人字段缺失时按「标题+发件人+时间窗」采信、收件人显示为本账号中心地址时按同一账号处理）都是**代码内默认**，不需要在 yml/Secret 里配。
 
 **最快启用方式（灰度一个账号）**：`NICUA_OTP_ENABLED` 保持空/`false`，只给 `NICUA_OTP_ACCOUNTS` 写一行并以 `on` 开头：
 
@@ -303,6 +299,6 @@ d@gmail.com,Pass4,token4,chat4#example1.pp.ua|example2.pp.ua|keep.pp.ua!example2
 ## 登录邮箱验证码（OTP）补充说明
 
 - 变量清单见上方「🆕 2026-12-05 新增」。
-- 匹配口径：**发件人（含 `no-reply@nic.ua`）+ 收件人（= 本 NIC 登录邮箱）+ 标题（含 `Login OTP code`）三要素同时命中**，缺一不取；收件人字段缺失默认不放行（`NICUA_OTP_ALLOW_MISSING_TO`）。
+- 匹配口径：**发件人（`@nic.ua` 域）+ 收件人（= 本 NIC 登录邮箱）+ 标题（含 `Login OTP code`）三要素同时命中**；收件人字段缺失时自动按「标题+发件人+时间窗」采信，收件人显示为本账号中心地址时自动按同一账号处理（无需配置）。
 - 映射第 6 段（可选）是「收件人别名」，`|` 分隔；配置里没有内部编号，写数字会报格式错误。
 - 自检：`python ppua_renew.py --otp-selftest [--only=<邮箱>]`，不启浏览器、不碰 NIC.UA。
