@@ -58,6 +58,13 @@ jobs:
       NICUA_OTP_STRICT_ISOLATION: ${{ secrets.NICUA_OTP_STRICT_ISOLATION || 'false' }}
       NICUA_OTP_MARK_READ: ${{ secrets.NICUA_OTP_MARK_READ || 'false' }}
       NICUA_OTP_REPORT_SUCCESS: ${{ secrets.NICUA_OTP_REPORT_SUCCESS || 'false' }}
+      NICUA_OTP_SOURCE: ${{ secrets.NICUA_OTP_SOURCE || 'cloudmail' }}
+      NICUA_OTP_FROM: ${{ secrets.NICUA_OTP_FROM || 'no-reply@nic.ua' }}
+      NICUA_OTP_FROM_GUARD: ${{ secrets.NICUA_OTP_FROM_GUARD || 'true' }}
+      NICUA_OTP_ALLOW_MISSING_TO: ${{ secrets.NICUA_OTP_ALLOW_MISSING_TO || 'false' }}
+      NICUA_OTP_TO_FALLBACK_HUB: ${{ secrets.NICUA_OTP_TO_FALLBACK_HUB || 'false' }}
+      # 邮件中心 createTime 的时区：默认 UTC（实测 API 返回 UTC，Web 界面显示 UTC+8）
+      NICUA_OTP_MAIL_TZ: ${{ secrets.NICUA_OTP_MAIL_TZ || 'UTC' }}
       NICUA_OTP_HTTP_PROXY: ${{ secrets.NICUA_OTP_HTTP_PROXY }}
       # ---- TG 用户会话注册表（setup_tg_session.py 输出）----
       TG_LOGIN_BATCH: ${{ secrets.TG_LOGIN_BATCH }}
