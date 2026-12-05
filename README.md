@@ -34,7 +34,6 @@
 | `GIST_PAT` | ✅ | **classic PAT（gist scope）**，代码用它读写你的私有 gist |
 | `STATE_ENCRYPT_KEY` | ✅ | 状态加密 **Fernet key**；生成方法见下方；一共44个字符 |
 | `PROXY_CONTENT` | ✅ | 代理 URL（推荐填写）；留空=直连 |
-| 🆕 `NICUA_OTP_ENABLED` | - | 登录邮箱验证码全局开关；**yml 固定 `false`、不用配 Secret**，按账号开靠映射行首 `on` |
 | 🆕 `NICUA_OTP_ACCOUNTS` | - | 账号级 OTP 映射（行首 `on/off`）；格式见下方「🆕 本次改动新增」 |
 | `DASHBOARD_URL` | ✅ | 域名监控地址（开源：[CF-Domain-AutoCheck](https://github.com/decadefaiz/CF-Domain-AutoCheck)）安了这一个项目才需要填，同时 `DASHBOARD_SYNC_ENABLED=true` |
 | `DASHBOARD_PASSWORD` | ✅ | 域名监控密码 |
@@ -55,30 +54,15 @@
 
 ### 🆕 2026-12-05 新增：NIC.UA 登录邮箱验证码（OTP）
 
-NIC.UA 现在登录时会给登录邮箱发 6 位验证码（页面 `/en/login-code`）。程序会自动去邮件中心取码并填回，**但只在映射里写了 `on` 的账号上生效**；没写就等于关闭，行为与之前完全一致。
-**`NICUA_BATCH` 的结构没有任何改动**（不需要加字段、不需要回填）。
+NIC.UA 登录时会要求邮箱验证码，程序会自动去邮件中心取码并填回。**只需配一个 Secret**：
 
-**只需要配一个 Secret：**
-
-| 变量 | 必填 | 说明 |
-| --- | --- | --- |
-| 🆕 `NICUA_OTP_ACCOUNTS` | 想启用 OTP 时必填 | 账号映射，**一行一个账号**：`otp,nic_email,hub_email,hub_password[,url][,收件人别名]`；行首 `on/off` 决定该账号是否启用 |
-
-其余参数都在代码里写死为默认值，**不需要配置、yml 里也不暴露**：
-
-| 内部默认 | 值 |
+| 变量 | 说明 |
 | --- | --- |
-| 全局开关 | `false`（按账号开靠映射行首 `on`） |
-| 发件人匹配 | From 含 `nic.ua` 域（`no-reply@nic.ua` 换成本地部分也不影响） |
-| 标题关键字 | `Login OTP code` |
-| 等码预算 / 轮询 | 300s / 5s |
-| 只收近 N 秒邮件 | 600s |
-| 单次扫描条数 | 20 |
-| 邮件时间时区 | `UTC`（落在未来 >1h 时自动 -8h 校正） |
-| 收件人字段缺失 / 被改写成本账号中心地址 | 自动按「标题+发件人+时间窗」/「同一账号收件箱」处理 |
-| 标已读 / 成功报告行 | 都不做 |
+| 🆕 `NICUA_OTP_ACCOUNTS` | 一行一个账号：`on,nic邮箱,验证码邮箱中心账号,密码[,中心地址][,收件人别名]`；**行首 `on` 才启用该账号**，`off` 或不写则该账号不启用 |
 
-**最快启用方式（灰度一个账号）**：`NICUA_OTP_ACCOUNTS` 只写一行并以 `on` 开头（全局开关在 yml 里固定 `false`，不用动）：
+其余全部内置、无需配置；`NICUA_BATCH` 的结构没有任何改动。
+
+**启用方式**：`NICUA_OTP_ACCOUNTS` 里每个账号一行，行首写 `on` 即启用（写 `off` 或删掉该行即关闭）：
 
 ```
 on,你的NIC登录邮箱@gmail.com,nic-xxx@mail.example.com,Hub密码,https://mail.example.com
@@ -86,7 +70,7 @@ on,你的NIC登录邮箱@gmail.com,nic-xxx@mail.example.com,Hub密码,https://ma
 
 > 取码前提：在 NIC.UA 登录邮箱里建转发规则——`From no-reply@nic.ua` + `To=本邮箱` + `Subject 含 Login OTP code` → 转发到对应 Hub 地址（Gmail 需先验证目标地址，在「过滤器」里转发，不要开全量转发）。
 > 自检：`python ppua_renew.py --otp-selftest [--only=邮箱]`，不启浏览器、不碰 NIC.UA。
-> 三个账号全部打开：把三行行首都改成 `on`，或把 `NICUA_OTP_ENABLED` 设为 `true`。
+> 想关掉某个账号：把该行行首改成 `off`；想全关：整个 Secret 清空。
 
 > 详细设计（原因码、匹配规则、换域名迁移）见开发者私有仓的 `NICUA-OTP-REQUIREMENTS.md`。
 
